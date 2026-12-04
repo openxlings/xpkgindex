@@ -150,6 +150,32 @@ def _version_key(v: str):
     return parts
 
 
+# Keys of a platform table that are not versions (libxpkg's reading).
+PLATFORM_KEYS = ("deps", "ref", "inherits", "exports", "source", "strip")
+
+
+def _resolved_platform(xpm: Dict[str, Any], platform: str) -> Dict[str, Any] | None:
+    """A platform's table with the xpackage V1 platform reference resolved, as
+    the installer (libxpkg) resolves it: `macosx = { ref = "linux" }` (or
+    `inherits = "linux"`) holds what it does not state itself -- the versions
+    it lacks, and its `deps` when it states none. The chain is followed; a
+    platform already passed, or one xpm has no table for, ends it."""
+    own = xpm.get(platform)
+    if not isinstance(own, dict):
+        return None
+    out = {k: v for k, v in own.items() if k not in ("ref", "inherits")}
+    seen, table = {platform}, own
+    while True:
+        parent = table.get("inherits") or table.get("ref")
+        if not isinstance(parent, str) or parent in seen or not isinstance(xpm.get(parent), dict):
+            return out
+        seen.add(parent)
+        table = xpm[parent]
+        for k, v in table.items():
+            if k not in ("ref", "inherits"):
+                out.setdefault(k, v)
+
+
 def _platform_info(pdata: Dict[str, Any]) -> Tuple[PlatformInfo, Dict[str, Dict[str, Any]]]:
     info = PlatformInfo(raw=dict(pdata))
     entries: Dict[str, Dict[str, Any]] = {}
@@ -161,7 +187,7 @@ def _platform_info(pdata: Dict[str, Any]) -> Tuple[PlatformInfo, Dict[str, Dict[
         info.deps = [str(v) for v in deps.values()]
 
     for key, value in pdata.items():
-        if key == "deps":
+        if key in PLATFORM_KEYS:
             continue
         if key == "latest":
             if isinstance(value, dict) and "ref" in value:
@@ -203,8 +229,8 @@ def _build(data: Dict[str, Any], filepath: str, rel: str) -> Package:
     per_version: Dict[str, Version] = {}
     if isinstance(xpm, dict):
         for platform in PLATFORMS:
-            pdata = xpm.get(platform)
-            if not isinstance(pdata, dict):
+            pdata = _resolved_platform(xpm, platform)
+            if pdata is None:
                 continue
             info, entries = _platform_info(pdata)
             pkg.platforms[platform] = info

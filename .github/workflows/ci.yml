@@ -25,7 +25,9 @@ jobs:
         run: pytest -q tests/test_navigation_browser.py
 
   test:
-    runs-on: ubuntu-latest
+    # setup-python has no 3.9 for Ubuntu 26.04, which ubuntu-latest names
+    # since 2026-12; the floor runs on the last image that has it.
+    runs-on: ${{ matrix.python == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
