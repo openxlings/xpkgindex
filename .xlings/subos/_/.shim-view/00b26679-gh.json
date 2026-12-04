@@ -1,0 +1,43 @@
+{
+  "fingerprint": {
+    "/home/speak/.xlings/.xlings.json": "4119007:-4641368927373149068",
+    "/home/speak/.xlings/data/versions.json": "3961513:-4641368927315147704",
+    "/home/speak/.xlings/subos/speak-agent-private/.xlings.json": "302901:-4641905653789845669",
+    "/home/speak/workspace/openxlings/xpkgindex-ref/.xlings.json": "83:-4641271221106780238",
+    "/home/speak/workspace/openxlings/xpkgindex-ref/.xlings/.xlings.json": "absent"
+  },
+  "format": 1,
+  "program": "gh",
+  "vinfo": {
+    "gh": {
+      "filename": "gh",
+      "type": "program",
+      "versions": {
+        "2.92.0": {
+          "bindingGroup": {
+            "group": "gh",
+            "provider": "xim:github-gh",
+            "rootTarget": "gh",
+            "rootVersion": "2.92.0",
+            "version": "2.92.0"
+          },
+          "bindingMembers": {
+            "gh": "2.92.0"
+          },
+          "destinationName": "gh",
+          "kind": "program",
+          "path": "/home/speak/.xlings/data/xpkgs/xim-x-github-gh/2.92.0/bin",
+          "sourceName": "gh"
+        }
+      }
+    }
+  },
+  "workspace": {
+    "gh": {
+      "active": "2.92.0",
+      "installed": [
+        "2.92.0"
+      ]
+    }
+  }
+}
