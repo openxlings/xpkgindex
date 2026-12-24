@@ -480,7 +480,7 @@ def _upstreams(packages: List[Package], cache: github.GitHubCache,
         return found
 
     # One question per owner, hundreds of owners: asked side by side.
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         for key, info in zip(repos, pool.map(answer, repos.values())):
             if info:
                 up = out[key]
