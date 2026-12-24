@@ -206,7 +206,7 @@ def _platform_info(pdata: Dict[str, Any]) -> Tuple[PlatformInfo, Dict[str, Dict[
 def _build(data: Dict[str, Any], filepath: str, rel: str) -> Package:
     pkg = Package(source_file=rel, raw=data)
 
-    for attr in ("description", "homepage", "repo", "docs", "type", "status"):
+    for attr in ("description", "homepage", "repo", "docs", "type", "status", "successor"):
         val = data.get(attr)
         if isinstance(val, str) and val:
             setattr(pkg, attr, val)

@@ -634,6 +634,10 @@ main.wrap {
 .tone-module .iface .cmd-primary code { color: var(--tone-module); }
 .tone-tool .iface .cmd-primary code { color: var(--tone-tool); }
 
+.badge-retired { color: var(--tone-tool); border-color: color-mix(in srgb, var(--tone-tool) 45%, var(--line)); background: color-mix(in srgb, var(--tone-tool) 9%, var(--bg)); text-transform: none; letter-spacing: 0; }
+.row-comment .badge-retired { margin-left: 8px; }
+.callout.callout-retired { margin: 14px 0; border-left-color: var(--tone-tool); }
+
 .blk { margin-top: 34px; }
 .blk:first-child { margin-top: 0; }
 /* Block content lives in `.blk-body`, so a rule selecting a direct child of

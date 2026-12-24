@@ -95,6 +95,24 @@ def _install_commands(packages: List[Package], config: SiteConfig) -> None:
         pkg.extensions.setdefault("_core", {})["install_command"] = cmd
 
 
+def _successors(packages: List[Package]) -> List[str]:
+    """Link each `successor` to its page; one that names no package is a warning."""
+    by_ref: Dict[str, Package] = {}
+    for pkg in packages:
+        for ref in (pkg.identity.install_ref, pkg.identity.display):
+            by_ref.setdefault(ref, pkg)
+    warnings = []
+    for pkg in packages:
+        if not pkg.successor:
+            continue
+        found = by_ref.get(pkg.successor)
+        if found is None or found is pkg:
+            warnings.append(f"{pkg.source_file}: successor {pkg.successor!r} is not another package of this index")
+        else:
+            pkg.successor_slug = found.slug
+    return warnings
+
+
 def _reverse_deps(packages: List[Package]) -> None:
     """Map dependency strings back onto packages, by any of their names."""
     by_key: Dict[str, Package] = {}
@@ -356,6 +374,7 @@ def build(root: str, config_path: Optional[str] = None, *,
     host.enrich_remote(packages, cache)
 
     _reverse_deps(packages)
+    site.warnings.extend(_successors(packages))
     _apply_default_namespace(packages, meta)
     site.packages = packages
 

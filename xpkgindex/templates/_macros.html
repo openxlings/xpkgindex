@@ -85,6 +85,11 @@
    copy button, and interactive elements cannot nest inside an anchor. The
    package name carries the link and stretches over the whole row via
    `::after`, so clicking anywhere still navigates. #}
+{# Shown wherever the package is listed: nobody should adopt one by accident. #}
+{% macro retired_badge(pkg) -%}
+{% if pkg.retired %}<span class="badge badge-retired">{{ t('pkg.moved', name=pkg.successor) if pkg.successor else t('pkg.unmaintained') }}</span>{% endif %}
+{%- endmacro %}
+
 {% macro package_row(pkg, root) %}
 {% set r = pkg.row %}
 <div class="row row--{{ r.variant }} tone-{{ r.tone }}"
@@ -117,6 +122,7 @@
   <div class="row-comment">
     <a class="row-name" href="{{ root }}packages/{{ pkg.slug }}/{{ page_suffix }}">{{ pkg.display }}</a>
     {% if pkg.latest %}<span class="row-ver">{{ pkg.latest }}</span>{% endif %}
+    {{ retired_badge(pkg) }}
     {% if pkg.description %}<span class="row-desc"> — {{ pkg.description }}</span>{% endif %}
   </div>
   {% if r.code %}
@@ -143,6 +149,7 @@
       {%- if parts[0] %}<span class="ns">{{ parts[0] }}</span>{% endif -%}{{ parts[1] }}
     </a>
     {% if pkg.latest %}<span class="row-cver">{{ pkg.latest }}</span>{% endif %}
+    {{ retired_badge(pkg) }}
     {% if r.lead %}<span class="row-lead">{{ r.lead | loc }}</span>{% endif %}
     <span class="row-cmeta">
       {% if pkg.licenses %}<span>{{ pkg.licenses | join(', ') }}</span>{% endif %}

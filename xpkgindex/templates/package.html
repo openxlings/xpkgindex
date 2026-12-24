@@ -21,7 +21,15 @@
       <span class="tone-badge">{{ pkg.interface.data.get('label', pkg.tone) | loc }}</span>
       {% endif %}
       {% if pkg.type and pkg.type != 'package' %}<span class="badge">{{ pkg.type }}</span>{% endif %}
+      {{ m.retired_badge(pkg) }}
     </header>
+    {% if pkg.retired %}
+    <p class="callout callout-retired">
+      {% if pkg.successor %}{{ t('pkg.moved_body') }}
+        {% if pkg.successor_slug %}<a href="{{ root }}packages/{{ pkg.successor_slug }}/{{ page_suffix }}">{{ pkg.successor }}</a>{% else %}<code>{{ pkg.successor }}</code>{% endif %}
+      {% else %}{{ t('pkg.unmaintained_body') }}{% endif %}
+    </p>
+    {% endif %}
     {% if pkg.description %}<p class="lede">{{ pkg.description }}</p>{% endif %}
 
     {% if pkg.interface %}
