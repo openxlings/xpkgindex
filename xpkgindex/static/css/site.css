@@ -34,7 +34,7 @@
      lightness, so they stay separable in greyscale too. */
   --series-1: #0e9f6e;
   --series-2: #c2410c;
-  --series-3: #7c3aed;
+  --series-3: #0284c7;
 
   --radius: 7px;
   --radius-sm: 5px;
@@ -62,7 +62,7 @@
   --tone-neutral: #8695a6;
   --series-1: #34d399;
   --series-2: #fb923c;
-  --series-3: #a78bfa;
+  --series-3: #38bdf8;
 }
 
 * { box-sizing: border-box; }
@@ -392,6 +392,9 @@ main.wrap {
 .chart .tick { fill: var(--ink-4); font-size: 9px; font-family: var(--font-mono); }
 .chart .line { fill: none; stroke: var(--tone-accent); stroke-width: 1.7; stroke-linejoin: round; }
 .chart .dot-end { fill: var(--tone-accent); }
+.chart .hit { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; }
+.chart .series:hover .line { stroke-width: 2.8; }
+.chart-legend li.explained { cursor: help; }
 .chart-legend {
   list-style: none; margin: 4px 0 0; padding: 0;
   display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--ink-3);
@@ -942,7 +945,7 @@ tr:last-child td { border-bottom: 0; }
 @property --tone-neutral { syntax: "<color>"; inherits: true; initial-value: #7b8794; }
 @property --series-1 { syntax: "<color>"; inherits: true; initial-value: #0e9f6e; }
 @property --series-2 { syntax: "<color>"; inherits: true; initial-value: #c2410c; }
-@property --series-3 { syntax: "<color>"; inherits: true; initial-value: #7c3aed; }
+@property --series-3 { syntax: "<color>"; inherits: true; initial-value: #0284c7; }
 
 :root.theme-anim {
   transition:

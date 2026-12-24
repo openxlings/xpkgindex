@@ -97,7 +97,11 @@ def collect(root: str, pkgs_dir: str) -> GitHistory:
 
     active: Set[str] = set()
     per_day: Dict[str, GrowthPoint] = {}
-    snapshots: Dict[str, Set[str]] = {}
+    # Snapshots hold files, not paths: a descriptor moved later must still be
+    # found, under today's path, on the days before the move.
+    file_of: Dict[str, int] = {}              # path -> file, while present
+    path_of: List[str] = []                   # file -> its latest path
+    snapshots: Dict[str, Set[int]] = {}
     order: List[str] = []
     date = author = email = subject = sha = stamp = ""
 
@@ -135,17 +139,26 @@ def collect(root: str, pkgs_dir: str) -> GitHistory:
             old, new = parts[1], parts[2]
             active.discard(old)
             active.add(new)
+            if old in file_of:
+                file_of[new] = file_of.pop(old)
+                path_of[file_of[new]] = new
+            else:
+                file_of[new] = len(path_of)
+                path_of.append(new)
             hist.per_path[new] = hist.per_path.pop(old, [])
             note_author(new, added=False)
             record("updated", new)
         elif status.startswith("A") and len(parts) >= 2:
             path = parts[1]
             active.add(path)
+            file_of[path] = len(path_of)
+            path_of.append(path)
             note_author(path, added=True)
             record("added", path)
         elif status.startswith("D") and len(parts) >= 2:
             path = parts[1]
             active.discard(path)
+            file_of.pop(path, None)
             note_author(path, added=False)
             record("removed", path)
         elif status.startswith("M") and len(parts) >= 2:
@@ -161,7 +174,7 @@ def collect(root: str, pkgs_dir: str) -> GitHistory:
             per_day[date] = point
             order.append(date)
         point.count = len(active)
-        snapshots[date] = set(active)
+        snapshots[date] = set(file_of.values())
         if status.startswith("A"):
             point.added += 1
         elif status.startswith("D"):
@@ -169,7 +182,7 @@ def collect(root: str, pkgs_dir: str) -> GitHistory:
 
     dates = sorted(order)
     hist.growth = [per_day[d] for d in dates]
-    hist.daily_active = [(d, snapshots[d]) for d in dates]
+    hist.daily_active = [(d, {path_of[f] for f in snapshots[d]}) for d in dates]
     hist.events.reverse()                     # newest first
     hist.final_paths = active
     hist.available = True

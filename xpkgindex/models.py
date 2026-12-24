@@ -334,6 +334,7 @@ class GrowthSeries:
     points: List[GrowthPoint] = field(default_factory=list)
     tone: str = ""                 # design-system token, e.g. "module"
     color: str = ""                # explicit override
+    description: Any = ""          # shown on hover; a string or a {locale: string} map
 
     @property
     def last(self) -> int:

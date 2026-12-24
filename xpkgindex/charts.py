@@ -70,7 +70,9 @@ def growth_chart(series, width: int = 760, height: int = 220,
     inner_w = width - pad_left - 8
     inner_h = height - pad_bottom - pad_top
     n = len(points)
-    top = max(p.count for p in points) or 1
+    # The total is the largest line unless a plugin counts something finer
+    # than packages, so the scale covers whichever is on top.
+    top = max(p.count for s in series for p in s.points) or 1
     # Round the axis up to a friendly step so gridlines read cleanly.
     step = 10 ** max(0, len(str(top)) - 2)
     ceiling = ((top // (step * 5)) + 1) * step * 5 if top > 5 else top + 1
@@ -103,6 +105,7 @@ def growth_chart(series, width: int = 760, height: int = 220,
         pts = s.points if i == 0 else _align(s.points, points)
         lines.append({
             "key": s.key, "label": s.label, "color": color,
+            "description": s.description,
             "path": path_for(pts), "value": pts[-1].count if pts else 0,
             "last": {"x": round(x(len(pts) - 1), 1) if pts else 0,
                      "y": round(y(pts[-1].count), 1) if pts else 0},

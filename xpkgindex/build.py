@@ -210,7 +210,8 @@ def _growth_series(hist: git_history.GitHistory, packages: List[Package],
     question people actually ask, but it is not archaeology.
     """
     total = GrowthSeries(key="all", label=config.growth_total_label or "all",
-                         points=list(hist.growth))
+                         points=list(hist.growth),
+                         description=config.growth_total_description)
     out = [total]
     if not config.growth_series:
         return out
@@ -234,7 +235,8 @@ def _growth_series(hist: git_history.GitHistory, packages: List[Package],
             tone = ""
         out.append(GrowthSeries(key=f"{facet}:{value}",
                                 label=spec.get("label") or value,
-                                points=points, tone=tone))
+                                points=points, tone=tone,
+                                description=spec.get("description", "")))
     return out
 
 
@@ -369,7 +371,8 @@ def build(root: str, config_path: Optional[str] = None, *,
     site.warnings.extend(hist.warnings)
     if hist.available:
         site.growth = hist.growth
-        site.growth_series = _growth_series(hist, packages, config)
+        site.growth_series = host.growth(
+            _growth_series(hist, packages, config), hist, packages)
         _attach_history(site, hist, packages)
         _verify_growth(site, hist, pkgs_dir, root, config, strict)
 

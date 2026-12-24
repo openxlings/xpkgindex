@@ -136,7 +136,9 @@ JavaScript 的访客也能看到全部。
 | 键 | 说明 |
 |---|---|
 | `total_label` | 总数线的图例文字 |
+| `total_description` | 总数线数的是什么,悬停时显示 |
 | `series[].label` | 图例文字 |
+| `series[].description` | 这条线数的是什么,悬停时显示;字符串或按语言的映射 |
 | `series[].facet`、`series[].value` | 哪些包计入这条线 |
 | `series[].tone` | 线色取自主题色令牌;若与强调色完全相同则自动回退到调色板,避免两条线同色 |
 

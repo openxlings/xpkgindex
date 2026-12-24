@@ -48,6 +48,7 @@ load; a mismatch is a warning, and the plugin still loads.
 | `facets()` | Once, after enrichment | `list[Facet]` |
 | `detail_blocks(pkg)` | Per package | `list[Block]` |
 | `row(pkg)` | Per package | `RowSpec` or `None` |
+| `growth(series, history, packages)` | Once, after the git history is replayed | `list[GrowthSeries]` or `None` |
 
 The order matters in one place in particular: `enrich_remote` runs **before**
 facets, blocks and rows. A plugin that resolves something it could not read
@@ -179,6 +180,15 @@ the page's headline usage line.
 If a block genuinely cannot be expressed in those five kinds, `template` and
 `styles` are the declared escape hatch — an explicit admission rather than an
 HTML string smuggled through a caption.
+
+### `growth(series, history, packages)`
+
+The lines of the growth chart, `series[0]` being the total. Return a new list to
+add a line or to replace the points of one whose unit is not a package (a
+collection that is one descriptor and many libraries). `history.daily_active`
+is the date axis: `(date, descriptor paths present)`, a renamed descriptor under
+its current path. `GrowthSeries.description` (a string or a locale map) is shown
+when the pointer is on the line or on its legend entry.
 
 ### `row(pkg)`
 
