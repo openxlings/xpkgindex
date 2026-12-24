@@ -107,6 +107,7 @@ class SiteConfig:
     # first; these are added on top.
     growth_series: List[Dict[str, str]] = field(default_factory=list)
     growth_total_label: str = ""
+    growth_total_description: Any = ""
     install_command_template: str = "{ref}@{version}"
     install: InstallSection = field(default_factory=InstallSection)
     plugins: List[str] = field(default_factory=list)
@@ -329,6 +330,7 @@ def load_config(directory: str, config_path: Optional[str] = None) -> SiteConfig
 
     growth = data.get("growth") or {}
     cfg.growth_total_label = growth.get("total_label", "")
+    cfg.growth_total_description = growth.get("total_description", "")
     cfg.growth_series = [s for s in (growth.get("series") or []) if s.get("facet")]
     cfg.install_command_template = data.get(
         "install_command_template", cfg.install_command_template)

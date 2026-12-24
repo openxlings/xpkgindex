@@ -141,7 +141,9 @@ The homepage and stats curve. The total is always drawn; `series` adds lines.
 | Key | Notes |
 |---|---|
 | `total_label` | Legend label for the total line |
+| `total_description` | What the total counts, shown on hover |
 | `series[].label` | Legend label |
+| `series[].description` | What the line counts, shown on hover; a string or a locale map |
 | `series[].facet`, `series[].value` | Which packages count toward this line |
 | `series[].tone` | A theme tone name for the line colour; a tone identical to the accent falls back to the palette so two lines never share a colour |
 

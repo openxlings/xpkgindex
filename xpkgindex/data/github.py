@@ -22,6 +22,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 API = "https://api.github.com"
 USER_AGENT = "xpkgindex-site-generator"
+ATTEMPTS = 3                      # per URL, before the build goes offline
 
 
 def parse_repo_url(url: str) -> Tuple[str, str, str]:
@@ -122,24 +123,31 @@ class GitHubCache:
             "User-Agent": USER_AGENT,
             **({"Authorization": f"Bearer {self.token}"} if self.token else {}),
         })
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                raw = resp.read().decode("utf-8", errors="replace")
-                return json.loads(raw) if as_json else raw
-        except urllib.error.HTTPError as exc:
-            if exc.code in (403, 429):
-                self.offline = True              # rate limited: stop hammering
-                self.warnings.append("github rate limited — using cached data only")
-            elif exc.code == 404:
-                self.entries[url] = {"at": int(time.time()), "body": None}
-                self.dirty = True
-            else:
-                self.warnings.append(f"github {exc.code} for {url}")
-            return None
-        except Exception as exc:                 # noqa: BLE001 - offline, DNS, TLS...
-            self.offline = True
-            self.warnings.append(f"github unreachable ({exc}) — using cached data only")
-            return None
+        # A build asks hundreds of small questions: one dropped connection among
+        # them must not leave the rest of the site without its data.
+        for attempt in range(ATTEMPTS):
+            try:
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    raw = resp.read().decode("utf-8", errors="replace")
+                    return json.loads(raw) if as_json else raw
+            except urllib.error.HTTPError as exc:
+                if exc.code in (403, 429):
+                    self.offline = True              # rate limited: stop hammering
+                    self.warnings.append("github rate limited — using cached data only")
+                elif exc.code == 404:
+                    self.entries[url] = {"at": int(time.time()), "body": None}
+                    self.dirty = True
+                else:
+                    self.warnings.append(f"github {exc.code} for {url}")
+                return None
+            except Exception as exc:             # noqa: BLE001 - offline, DNS, TLS...
+                if attempt + 1 < ATTEMPTS and not self.offline:
+                    time.sleep(attempt + 1)
+                    continue
+                self.offline = True
+                self.warnings.append(f"github unreachable ({exc}) — using cached data only")
+                return None
+        return None
 
 
 def _project_repo(body: Any) -> Optional[Dict[str, Any]]:

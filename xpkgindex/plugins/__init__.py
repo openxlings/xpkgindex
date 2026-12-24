@@ -21,7 +21,7 @@ import os
 import sys
 from typing import Any, Dict, List, Optional
 
-from ..models import Block, Facet, Identity, IndexMeta, Package, RowSpec
+from ..models import Block, Facet, GrowthSeries, Identity, IndexMeta, Package, RowSpec
 
 API_VERSION = 1
 
@@ -61,6 +61,18 @@ class Plugin:
 
         Lets an ecosystem decide what the densest surface on the site leads
         with, without forking the template.
+        """
+        return None
+
+    # -- growth chart -----------------------------------------------------
+    def growth(self, series: List[GrowthSeries], history: Any,
+               packages: List[Package]) -> Optional[List[GrowthSeries]]:
+        """Return the lines of the growth chart, or None to keep them.
+
+        `series[0]` is the total. A plugin may add a line, or replace the
+        points of one when what it counts is not packages (a collection that
+        is one package and many libraries). `history.daily_active` holds the
+        descriptor paths present on each day, the date axis of every series.
         """
         return None
 
@@ -210,6 +222,14 @@ class PluginHost:
             if isinstance(spec, RowSpec):
                 return spec
         return None
+
+    def growth(self, series: List[GrowthSeries], history: Any,
+               packages: List[Package]) -> List[GrowthSeries]:
+        for p in self.plugins:
+            res = self._guard(p, "growth", p.growth, list(series), history, packages)
+            if res:
+                series = res
+        return series
 
     def enrich_remote(self, packages: List[Package], http: Any) -> None:
         for p in self.plugins:

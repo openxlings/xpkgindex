@@ -55,7 +55,7 @@
   "description": "...",
   "homepage": "...", "repo": "...", "docs": "...",
   "licenses": ["MIT"],
-  "type": "package", "status": "",
+  "type": "package", "status": "", "successor": "",
   "latest": "3.12.0",
   "platforms": { "linux": { "versions": [...], "latest": "...", "deps": [...] } },
   "versions": [ { "version", "platforms": [...], "urls": { "GLOBAL": "..." }, "sha256" } ],
@@ -80,6 +80,20 @@
 
 `extensions` 是插件自己数据的落脚点,按插件名分组。它原样传递,这正是让插件的工作
 不只对站点可用、而是对任何读这份 JSON 的东西都可用的原因。
+
+### 退役的包
+
+索引不删除已经发布过的东西,所以由描述符说明一个包不应再被新项目采用:
+
+```lua
+package = {
+    status    = "deprecated",      -- 暂停维护(xpkg 已有字段)
+    successor = "nlohmann.json",   -- 可选:已转移或改名到这个包
+}
+```
+
+任一字段都会让它在所有列表和详情页上带标识;`successor` 会生成链接,指向索引里
+不存在的包时构建给出警告。
 
 ### 稳定性
 

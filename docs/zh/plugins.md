@@ -45,6 +45,7 @@ class MyPlugin(Plugin):
 | `facets()` | 一次,在补充之后 | `list[Facet]` |
 | `detail_blocks(pkg)` | 每个包 | `list[Block]` |
 | `row(pkg)` | 每个包 | `RowSpec` 或 `None` |
+| `growth(series, history, packages)` | 一次,在 git 历史回放之后 | `list[GrowthSeries]` 或 `None` |
 
 顺序在一处尤其关键:`enrich_remote` 跑在分面、区块、行**之前**。一个插件如果解析
 出了仅凭描述符拿不到的东西(比如上游清单),它必须还能改变这个包的分类和渲染 ——
@@ -162,6 +163,13 @@ Block(kind="kv", title="构建", weight=30, collapsed=False,
 
 如果一个区块确实无法用这五种表达,`template` 和 `styles` 就是那个明示的逃生口 ——
 这是一次明确的承认,而不是把 HTML 字符串塞进 caption 里偷渡。
+
+### `growth(series, history, packages)`
+
+增长图上的各条线,`series[0]` 是总数。返回新列表可以加一条线,或替换某条线的数据点
+——当它数的不是“包”时(一个描述符里装着许多库的集合)。`history.daily_active` 是
+日期轴:`(日期, 当天存在的描述符路径)`,改过名的描述符用现在的路径。
+`GrowthSeries.description`(字符串或按语言的映射)在指针停在线上或图例上时显示。
 
 ### `row(pkg)`
 

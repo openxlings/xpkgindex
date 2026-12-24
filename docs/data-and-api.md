@@ -58,7 +58,7 @@ point.
   "description": "...",
   "homepage": "...", "repo": "...", "docs": "...",
   "licenses": ["MIT"],
-  "type": "package", "status": "",
+  "type": "package", "status": "", "successor": "",
   "latest": "3.12.0",
   "platforms": { "linux": { "versions": [...], "latest": "...", "deps": [...] } },
   "versions": [ { "version", "platforms": [...], "urls": { "GLOBAL": "..." }, "sha256" } ],
@@ -87,6 +87,21 @@ belongs under both values of the `surface` axis.
 `extensions` is where a plugin's own data lives, namespaced by plugin name. It
 travels verbatim, which is what makes a plugin's work available to anything
 that reads the JSON, not only to the site.
+
+### Retired packages
+
+An index does not delete what it has published, so a descriptor says when a
+package should no longer be adopted:
+
+```lua
+package = {
+    status    = "deprecated",      -- no longer maintained (an xpkg field)
+    successor = "nlohmann.json",   -- optional: moved or renamed to this package
+}
+```
+
+Either field marks the package in every listing and on its page; a `successor`
+is linked, and one that names no package of the index is a build warning.
 
 ### Stability
 

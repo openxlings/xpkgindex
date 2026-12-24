@@ -95,6 +95,24 @@ def _install_commands(packages: List[Package], config: SiteConfig) -> None:
         pkg.extensions.setdefault("_core", {})["install_command"] = cmd
 
 
+def _successors(packages: List[Package]) -> List[str]:
+    """Link each `successor` to its page; one that names no package is a warning."""
+    by_ref: Dict[str, Package] = {}
+    for pkg in packages:
+        for ref in (pkg.identity.install_ref, pkg.identity.display):
+            by_ref.setdefault(ref, pkg)
+    warnings = []
+    for pkg in packages:
+        if not pkg.successor:
+            continue
+        found = by_ref.get(pkg.successor)
+        if found is None or found is pkg:
+            warnings.append(f"{pkg.source_file}: successor {pkg.successor!r} is not another package of this index")
+        else:
+            pkg.successor_slug = found.slug
+    return warnings
+
+
 def _reverse_deps(packages: List[Package]) -> None:
     """Map dependency strings back onto packages, by any of their names."""
     by_key: Dict[str, Package] = {}
@@ -210,7 +228,8 @@ def _growth_series(hist: git_history.GitHistory, packages: List[Package],
     question people actually ask, but it is not archaeology.
     """
     total = GrowthSeries(key="all", label=config.growth_total_label or "all",
-                         points=list(hist.growth))
+                         points=list(hist.growth),
+                         description=config.growth_total_description)
     out = [total]
     if not config.growth_series:
         return out
@@ -234,7 +253,8 @@ def _growth_series(hist: git_history.GitHistory, packages: List[Package],
             tone = ""
         out.append(GrowthSeries(key=f"{facet}:{value}",
                                 label=spec.get("label") or value,
-                                points=points, tone=tone))
+                                points=points, tone=tone,
+                                description=spec.get("description", "")))
     return out
 
 
@@ -354,6 +374,7 @@ def build(root: str, config_path: Optional[str] = None, *,
     host.enrich_remote(packages, cache)
 
     _reverse_deps(packages)
+    site.warnings.extend(_successors(packages))
     _apply_default_namespace(packages, meta)
     site.packages = packages
 
@@ -369,7 +390,8 @@ def build(root: str, config_path: Optional[str] = None, *,
     site.warnings.extend(hist.warnings)
     if hist.available:
         site.growth = hist.growth
-        site.growth_series = _growth_series(hist, packages, config)
+        site.growth_series = host.growth(
+            _growth_series(hist, packages, config), hist, packages)
         _attach_history(site, hist, packages)
         _verify_growth(site, hist, pkgs_dir, root, config, strict)
 

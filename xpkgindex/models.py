@@ -214,6 +214,11 @@ class Package:
     versions: List[Version] = field(default_factory=list)
     latest: str = ""
     deps: List[str] = field(default_factory=list)
+    # An index keeps what it has published: a package that is no longer looked
+    # after says so (`status = "deprecated"`) and, when another package carries
+    # its work on (a move, a rename), names it (`successor`).
+    successor: str = ""
+    successor_slug: str = ""
     # dep string -> slug of the package it resolves to, for deps that name a
     # package this index carries. Absent for external ones, which stay text.
     dep_slugs: Dict[str, str] = field(default_factory=dict)
@@ -238,6 +243,10 @@ class Package:
     namespace_implicit: bool = False
 
     # -- convenience ------------------------------------------------------
+    @property
+    def retired(self) -> bool:
+        return bool(self.successor) or self.status == "deprecated"
+
     @property
     def slug(self) -> str:
         return self.identity.slug
@@ -334,6 +343,7 @@ class GrowthSeries:
     points: List[GrowthPoint] = field(default_factory=list)
     tone: str = ""                 # design-system token, e.g. "module"
     color: str = ""                # explicit override
+    description: Any = ""          # shown on hover; a string or a {locale: string} map
 
     @property
     def last(self) -> int:

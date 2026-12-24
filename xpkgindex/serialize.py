@@ -93,6 +93,7 @@ def _package_dict(pkg: Package) -> Dict[str, Any]:
         "licenses": pkg.licenses,
         "type": pkg.type,
         "status": pkg.status,
+        "successor": pkg.successor,
         "latest": pkg.latest,
         "platforms": {
             name: {"versions": info.versions, "latest": info.latest, "deps": info.deps}
@@ -179,6 +180,7 @@ def legacy_packages_json(site: SiteData) -> List[Dict[str, Any]]:
             "licenses": pkg.licenses,
             "type": pkg.type,
             "status": pkg.status,
+            "successor": pkg.successor,
             "platforms": list(pkg.platforms.keys()),
             "latest_version": pkg.latest,
             "all_versions": sorted(v.version for v in pkg.versions),
