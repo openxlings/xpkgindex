@@ -9,6 +9,7 @@ from __future__ import annotations
 import glob
 import os
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Set
 
 from . import guides as guides_mod
@@ -453,6 +454,7 @@ def _upstreams(packages: List[Package], cache: github.GitHubCache,
                config: SiteConfig) -> Dict[str, UpstreamProject]:
     own = {o.lower() for o in config.ecosystem_owners}
     out: Dict[str, UpstreamProject] = {}
+    repos: Dict[str, List[str]] = {}          # owner -> its GitHub repositories
     for pkg in packages:
         host, owner, name = github.parse_repo_url(pkg.repo)
         if not owner:
@@ -465,10 +467,23 @@ def _upstreams(packages: List[Package], cache: github.GitHubCache,
                                  is_own=key in own)
             out[key] = up
         up.packages.append(pkg.identity.slug)
+        if host == "github.com" and name:
+            repos.setdefault(key, []).append(f"{owner}/{name}")
 
-        if host == "github.com" and up.stars is None and name:
-            info = github.repo_info(cache, f"{owner}/{name}")
+    def answer(slugs: List[str]):
+        """The first of an owner's repositories that GitHub describes."""
+        found = None
+        for slug in slugs:
+            found = github.repo_info(cache, slug) or found
+            if found and found["stars"] is not None:
+                break
+        return found
+
+    # One question per owner, hundreds of owners: asked side by side.
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for key, info in zip(repos, pool.map(answer, repos.values())):
             if info:
+                up = out[key]
                 up.avatar = info["owner_avatar"]
                 up.url = info["owner_url"] or up.url
                 up.description = info["description"]
