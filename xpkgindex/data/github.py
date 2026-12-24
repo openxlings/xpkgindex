@@ -22,7 +22,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 API = "https://api.github.com"
 USER_AGENT = "xpkgindex-site-generator"
-ATTEMPTS = 3                      # per URL, before the build goes offline
+ATTEMPTS = 3                      # per URL, before the build stops asking
+MAX_WAIT = 60                     # seconds: a limit that lifts later than this is not waited for
 
 
 def parse_repo_url(url: str) -> Tuple[str, str, str]:
@@ -55,6 +56,8 @@ class GitHubCache:
         self.force = force
         self.ttl = ttl_days * 86400
         self.dirty = False
+        self.limited: set = set()        # hosts that have refused to answer more
+        self.resume_at = 0.0             # every thread waits for this before asking
         self.warnings: List[str] = []
         self.entries: Dict[str, Any] = {}
         self._load()
@@ -87,7 +90,7 @@ class GitHubCache:
         entry = self.entries.get(url)
         fresh = (entry is not None and not self.force
                  and (time.time() - entry.get("at", 0)) < self.ttl)
-        if fresh or self.offline:
+        if fresh or self._silent(url):
             return entry.get("body") if entry else None
 
         body = self._fetch(url)
@@ -107,7 +110,7 @@ class GitHubCache:
         changes, which is exactly the "only on update" behaviour wanted here.
         """
         entry = self.entries.get(url)
-        if (entry is not None and not self.force) or self.offline:
+        if (entry is not None and not self.force) or self._silent(url):
             return entry.get("body") if entry else None
         text = self._fetch(url, as_json=False)
         if text is None:
@@ -116,6 +119,9 @@ class GitHubCache:
         self.entries[url] = {"at": int(time.time()), "body": stored}
         self.dirty = True
         return stored
+
+    def _silent(self, url: str) -> bool:
+        return self.offline or urllib.parse.urlparse(url).netloc in self.limited
 
     def _fetch(self, url: str, as_json: bool = True) -> Optional[Any]:
         req = urllib.request.Request(url, headers={
@@ -126,14 +132,26 @@ class GitHubCache:
         # A build asks hundreds of small questions: one dropped connection among
         # them must not leave the rest of the site without its data.
         for attempt in range(ATTEMPTS):
+            pause = self.resume_at - time.time()
+            if pause > 0:
+                time.sleep(pause)
             try:
                 with urllib.request.urlopen(req, timeout=15) as resp:
                     raw = resp.read().decode("utf-8", errors="replace")
                     return json.loads(raw) if as_json else raw
             except urllib.error.HTTPError as exc:
                 if exc.code in (403, 429):
-                    self.offline = True              # rate limited: stop hammering
-                    self.warnings.append("github rate limited — using cached data only")
+                    # A burst is refused for seconds (`Retry-After`, or none on
+                    # raw files): worth waiting for. An hour's allowance that is
+                    # spent is not.
+                    wait = _wait_for(exc, attempt)
+                    if attempt + 1 < ATTEMPTS and wait is not None and not self._silent(url):
+                        self.resume_at = max(self.resume_at, time.time() + wait)
+                        continue
+                    if not self._silent(url):
+                        host = urllib.parse.urlparse(url).netloc
+                        self.limited.add(host)
+                        self.warnings.append(f"{host} rate limited (HTTP {exc.code}) — using cached data only")
                 elif exc.code == 404:
                     self.entries[url] = {"at": int(time.time()), "body": None}
                     self.dirty = True
@@ -141,13 +159,24 @@ class GitHubCache:
                     self.warnings.append(f"github {exc.code} for {url}")
                 return None
             except Exception as exc:             # noqa: BLE001 - offline, DNS, TLS...
-                if attempt + 1 < ATTEMPTS and not self.offline:
+                if attempt + 1 < ATTEMPTS and not self._silent(url):
                     time.sleep(attempt + 1)
                     continue
                 self.offline = True
                 self.warnings.append(f"github unreachable ({exc}) — using cached data only")
                 return None
         return None
+
+
+def _wait_for(exc: "urllib.error.HTTPError", attempt: int) -> Optional[float]:
+    """Seconds to wait before asking again after a refusal, or None to give up."""
+    headers = exc.headers or {}
+    asked = headers.get("retry-after")
+    if asked and str(asked).isdigit():
+        return int(asked) if int(asked) <= MAX_WAIT else None
+    if headers.get("x-ratelimit-remaining") == "0":
+        return None
+    return 5.0 * (attempt + 1)
 
 
 def _project_repo(body: Any) -> Optional[Dict[str, Any]]:
